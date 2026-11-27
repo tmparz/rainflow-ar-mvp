@@ -25,4 +25,5 @@
 | 桌面瀏覽器點擊「啟動手機空間 AR」引導 | **通過（本機桌面）** | 非行動 AR 環境點擊後自動展開手機掃碼提示與該展品專屬 QR Code SVG。 |
 | `VASE_02` 宋代粉青釉雙貫耳瓶載入 | **通過（本機桌面）** | 正常顯示 3 個熱點並隱藏揭蓋按鈕，`scrollWidth === 360`。 |
 | 手機真實空間桌面擺放（Android WebXR / iOS AR Quick Look） | **待實機驗證** | 需使用支援 ARCore 之 Android 手機或 iPhone Safari 實機掃碼對準真實桌面擺放測試。 |
-| GitHub Pages 線上子路徑部署驗證 | **待部署驗證** | 將於推送至 GitHub Pages 後執行線上實測並更新。 |
+| GitHub Pages 線上子路徑部署驗證 | **通過（線上桌面實測）** | 已實測 `https://tmparz.github.io/rainflow-ar-mvp/museum.html?exhibit=DING_01` 與 `bronze-ding.glb`/`.usdz`、`celadon-vase.glb` 均回傳 `200 OK`，`mvLoaded === true` 且 4 個熱點完整渲染。 |
+
