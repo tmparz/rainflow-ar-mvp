@@ -1,6 +1,8 @@
-# RainFlow AR MVP（純 Three.js 商用雙門電冰箱 WebAR ＋ 模擬 NFC 工作站）
+# RainFlow AR MVP（純 Three.js 雙門電冰箱 WebAR ＋ 博物館免圖卡空間 AR）
 
-本專案已升級為 **純 Three.js 3D 雙門電冰箱 ＋ 自訂 `RF-01` AR 圖卡** 版本，完整保留「模擬 NFC／掃描 QR Code → 檢視電冰箱狀態與庫溫 → 純 Three.js WebAR 追蹤並互動開關冰箱門 → 規則式異常報修草稿 → 人工確認儲存本機工單」流程。
+本專案整合兩種實務 WebAR 展示路線，皆可由模擬 NFC 銘牌／掃描 QR Code 進入並部署於 GitHub Pages：
+1. **設備巡檢路線（Marker-based WebAR）**：`RF001` / `RF002` 商用雙門電冰箱，搭配自訂 `RF-01` 圖卡與規則式工單草稿（[device.html](./device.html)、[ar.html](./ar.html)）。
+2. **博物館文物導覽路線（免圖卡空間 AR ＋ Three.js 3D 解剖熱點）**：`DING_01` 商周獸面紋青銅三足鼎與 `VASE_02` 宋代粉青釉雙貫耳瓶，支援 360° 旋轉、點擊編號看細節（青銅鼎可揭蓋看腹內金文）及透過 `.glb`/`.usdz` 直接將 1:1 比例文物擺放於手機真實桌面（[museum.html](./museum.html)）。
 
 > **Demo 示範聲明**：所有設備資料（`RF001`、`RF002`）、庫溫數值、保養日期與工單紀錄皆為示範用範例資料；工單僅儲存於目前瀏覽器之 `localStorage`，不代表真實設備連線或雲端派工系統。
 
@@ -13,26 +15,34 @@
 
 ```text
 .
-├── index.html                           # F01 NFC 模擬入口、動態 QR Code、自訂 RF-01 圖卡預覽
-├── device.html                          # F02/F04/F05/F06 電冰箱資訊、庫溫、報修草稿、工單列表、語音輸入
-├── ar.html                              # F03 純 Three.js + ar-threex.mjs 真實相機 WebAR 與非 AR 3D 備援頁
+├── index.html                           # F01 NFC 模擬入口（電冰箱 + 博物館文物）、動態 QR Code
+├── device.html                          # F02/F04/F05/F06 電冰箱資訊、報修草稿、工單列表、語音輸入
+├── ar.html                              # F03 純 Three.js + ar-threex.mjs 真實相機 WebAR 與非 AR 備援
+├── museum.html                          # 博物館文物 360° Three.js 解剖熱點與免圖卡空間 AR 導覽頁
 ├── assets/
-│   ├── rf01-marker.png                  # 自訂 RF-01 電冰箱 AR 圖卡（取代 HIRO，保留標準黑框與白邊）
-│   ├── rf01.patt                        # RF-01 圖卡對應之 16x16 BGR 四向特徵矩陣檔
-│   └── camera_para.dat                  # AR.js 3.4.7 相機校正參數（同源載入）
-├── css/app.css                          # 手機優先工業巡檢樣式（360px 零水平捲動）
+│   ├── rf01-marker.png                  # 自訂 RF-01 電冰箱 AR 圖卡
+│   ├── rf01.patt                        # RF-01 圖卡特徵矩陣檔
+│   ├── camera_para.dat                  # AR.js 3.4.7 相機校正參數
+│   ├── bronze-ding.glb / .usdz          # 商周青銅三足鼎 1:1 模型（38 cm）
+│   └── celadon-vase.glb / .usdz         # 宋代粉青雙貫耳瓶 1:1 模型（30 cm）
+├── css/app.css                          # 手機優先樣式（360px 零水平捲動）
 ├── js/
-│   ├── devices.js                       # 電冰箱設備白名單（RF001 / RF002）與子路徑 URL 工具
-│   ├── work-orders.js                   # 電冰箱規則式草稿解析 (parseReport) 與本機儲存
-│   ├── fridge-model.js                  # 純 Three.js 雙門電冰箱 3D 模型與開關門／視角控制
+│   ├── devices.js                       # 電冰箱設備白名單（RF001 / RF002）
+│   ├── work-orders.js                   # 電冰箱規則式草稿解析與本機儲存
+│   ├── fridge-model.js                  # 純 Three.js 雙門電冰箱 3D 模型
+│   ├── museum-catalog.js                # 博物館文物資料與熱點定義（零 Three.js 依賴）
+│   ├── museum-models.js                 # 博物館文物 1:1 Three.js 建模與揭蓋控制器
+│   ├── museum-app.js                    # 博物館 3D 舞台、熱點投影、語音導覽與空間 AR 喚起
 │   ├── app.js                           # 首頁與設備頁互動邏輯
-│   └── ar.js                            # 純 Three.js + ARToolkit 相機追蹤、Raycaster 點擊互動與資源清理
+│   └── ar.js                            # 電冰箱 WebAR 追蹤與資源清理
 ├── docs/
 │   ├── 20261128-001-implementation_plan.md
 │   ├── 20261128-002-test_report.md
 │   ├── 20261128-003-deployment_guide.md
 │   ├── 20261128-004-threejs_fridge_plan.md
-│   └── 20261128-005-threejs_fridge_test_report.md
+│   ├── 20261128-005-threejs_fridge_test_report.md
+│   ├── 20261128-006-museum_ar_plan.md
+│   └── 20261128-007-museum_ar_test_report.md
 ├── README.md
 └── TEST_REPORT.md
 ```

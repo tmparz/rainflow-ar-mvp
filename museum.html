@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>博物館立體文物 AR 導覽｜RainFlow AR MVP</title>
+  <link rel="stylesheet" href="./css/app.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+</head>
+<body>
+  <main class="page-shell">
+    <!-- 無效展品編號錯誤頁 -->
+    <section id="museum-invalid-section" class="card" hidden>
+      <div class="brand-row" style="margin-bottom: 10px;">
+        <h1 class="brand-title">查無此博物館展品</h1>
+        <span class="demo-pill">Demo 示範系統</span>
+      </div>
+      <div id="museum-invalid-detail" class="feedback-box feedback-error">
+        找不到對應的展品編號。
+      </div>
+      <p class="hint-muted">
+        請確認展櫃 NFC 銘牌或 QR Code 連結是否正確（目前開放 DING_01、VASE_02）。
+      </p>
+      <div class="button-row">
+        <a href="./index.html" class="btn btn-primary">返回工作站首頁</a>
+        <a href="./museum.html?exhibit=DING_01" class="btn btn-secondary">前往青銅三足鼎</a>
+      </div>
+    </section>
+
+    <!-- 有效展品導覽工作區 -->
+    <div id="museum-valid-container" hidden>
+      <header class="app-header">
+        <div class="brand-row">
+          <div>
+            <span id="exhibit-id-badge" class="device-id-chip">DING_01</span>
+            <h1 id="exhibit-name" class="brand-title">文物名稱</h1>
+          </div>
+          <span class="demo-pill">免圖卡空間 AR・Three.js</span>
+        </div>
+        <p id="exhibit-era-meta" class="app-subtitle">-</p>
+
+        <div class="exhibit-switcher" aria-label="切換博物館展品">
+          <a href="./museum.html?exhibit=DING_01" id="switch-DING_01" class="btn btn-secondary btn-sm">商周青銅三足鼎</a>
+          <a href="./museum.html?exhibit=VASE_02" id="switch-VASE_02" class="btn btn-secondary btn-sm">宋代粉青貫耳瓶</a>
+          <a href="./index.html" class="btn btn-secondary btn-sm">返回首頁</a>
+        </div>
+      </header>
+
+      <!-- Three.js 360° 互動舞台與發光熱點 -->
+      <section class="card museum-stage-card" aria-label="3D 文物 360 度解剖檢視">
+        <div class="museum-stage-header">
+          <span>拖曳 360° 旋轉・雙指/滾輪縮放・點擊發光編號看細節</span>
+        </div>
+
+        <div id="museum-stage-wrap" class="museum-stage-wrap">
+          <div id="museum-canvas-host" class="museum-canvas-host"></div>
+          <div id="museum-hotspots-layer" class="museum-hotspots-layer"></div>
+        </div>
+
+        <div class="museum-controls-row">
+          <button type="button" id="btn-toggle-lid" class="btn btn-primary btn-sm" hidden>揭開鼎蓋（看金文）</button>
+          <button type="button" id="btn-toggle-autorotate" class="btn btn-secondary btn-sm">暫停旋轉</button>
+          <button type="button" id="btn-reset-view" class="btn btn-secondary btn-sm">重置視角</button>
+          <button type="button" id="btn-voice-guide" class="btn btn-secondary btn-sm">語音導覽</button>
+        </div>
+        <p id="voice-guide-hint" class="hint-muted"></p>
+      </section>
+
+      <!-- 解剖熱點詳解卡片 -->
+      <section id="hotspot-detail-card" class="card" aria-labelledby="hotspot-title">
+        <div class="brand-row" style="margin-bottom: 6px;">
+          <h2 id="hotspot-title" class="section-title" style="margin: 0;">展品總覽</h2>
+          <span id="hotspot-badge" class="device-id-chip">點擊上方編號</span>
+        </div>
+        <p id="hotspot-description" class="hotspot-desc-text">-</p>
+
+        <div class="field-label" style="margin-top: 12px;">快速切換文物鑑賞部位：</div>
+        <div id="hotspot-pills-row" class="hotspot-pills-row"></div>
+      </section>
+
+      <!-- 文物基本檔案 -->
+      <section class="card" aria-labelledby="exhibit-spec-title">
+        <h2 id="exhibit-spec-title" class="section-title">文物館藏檔案（Demo）</h2>
+        <dl class="meta-list" style="margin-bottom: 0;">
+          <div class="meta-row">
+            <dt>時代背景</dt>
+            <dd id="exhibit-era">-</dd>
+          </div>
+          <div class="meta-row">
+            <dt>實體比例尺寸</dt>
+            <dd id="exhibit-dimensions">-</dd>
+          </div>
+          <div class="meta-row">
+            <dt>材質特徵</dt>
+            <dd id="exhibit-material">-</dd>
+          </div>
+          <div class="meta-row">
+            <dt>展廳位置</dt>
+            <dd id="exhibit-location">-</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- 免圖卡真實桌面 AR 投放區 -->
+      <section id="tabletop-ar-section" class="card" aria-labelledby="tabletop-ar-title">
+        <div class="brand-row" style="margin-bottom: 8px;">
+          <h2 id="tabletop-ar-title" class="section-title" style="margin: 0;">把國寶擺到眼前真實桌面（免圖卡空間 AR）</h2>
+          <span class="demo-pill">WebXR / Quick Look</span>
+        </div>
+        <p class="hint-muted" style="margin-top: 0; margin-bottom: 12px;">
+          此功能不需列印任何黑白框圖卡！手機開啟本頁後，Android Chrome 會透過 WebXR／Scene Viewer 掃描桌面，iPhone Safari 則透過 AR Quick Look（<code>.usdz</code>）以 1:1 比例投放於現場環境。
+        </p>
+
+        <!-- model-viewer 隱藏於幕後提供跨平台 AR 喚起與預覽檢視 -->
+        <div class="mv-preview-box">
+          <model-viewer
+            id="museum-model-viewer"
+            class="museum-mv"
+            loading="eager"
+            reveal="auto"
+            ar
+            ar-modes="webxr scene-viewer quick-look"
+            ar-scale="fixed"
+            camera-controls
+            shadow-intensity="1"
+            exposure="1.05"
+            alt="博物館文物 1:1 空間 AR 模型"
+          >
+            <button slot="ar-button" class="mv-internal-ar-btn" type="button">AR</button>
+          </model-viewer>
+        </div>
+
+        <div class="button-row">
+          <button type="button" id="btn-launch-space-ar" class="btn btn-primary" style="flex: 1;">
+            啟動手機空間 AR（免圖卡擺放桌上）
+          </button>
+          <a id="ios-quicklook-link" rel="ar" href="./assets/bronze-ding.usdz" class="btn btn-secondary">
+            <img src="./assets/rf01-marker.png" alt="" class="ar-quicklook-thumb">
+            iPhone Quick Look 擺放
+          </a>
+        </div>
+
+        <div id="space-ar-feedback" class="feedback-box feedback-info" hidden></div>
+
+        <!-- 桌面瀏覽器無法啟動空間 AR 時顯示手機掃碼引導 -->
+        <div id="desktop-ar-qr-box" class="qr-panel" hidden>
+          <div class="qr-label">使用手機掃描 QR Code 立即於真實桌面擺放此文物</div>
+          <div id="museum-qr-frame" class="qr-frame"></div>
+          <code id="museum-share-url" class="url-text"></code>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script type="module" src="./js/museum-app.js"></script>
+</body>
+</html>
+

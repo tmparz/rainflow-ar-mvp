@@ -9,6 +9,7 @@ import {
   getTagFromSearch,
   listDevices
 } from './devices.js';
+import { buildMuseumUrl, listExhibits } from './museum-catalog.js';
 import {
   CATEGORY_OPTIONS,
   DEMO_REPORT_TEXT,
@@ -185,6 +186,82 @@ function initIndexPage() {
 
     card.appendChild(qrBox);
     grid.appendChild(card);
+  }
+
+  // 渲染首頁博物館文物展櫃卡片
+  const museumGrid = document.getElementById('museum-grid');
+  if (museumGrid) {
+    museumGrid.replaceChildren();
+    for (const exhibit of listExhibits()) {
+      const exhibitUrl = buildMuseumUrl(exhibit.id);
+      const card = el('article', {
+        className: 'card device-card',
+        attrs: { 'data-exhibit-id': exhibit.id }
+      });
+
+      const header = el('div', { className: 'card-header' });
+      const titleGroup = el('div');
+      titleGroup.appendChild(el('span', { className: 'device-id-chip', text: exhibit.id }));
+      titleGroup.appendChild(el('h3', { className: 'card-title', text: exhibit.name }));
+      header.appendChild(titleGroup);
+      header.appendChild(el('span', { className: 'status-badge status-normal', text: '● 免圖卡空間 AR' }));
+      card.appendChild(header);
+
+      const meta = el('dl', { className: 'meta-list' });
+      const addRow = (label, value) => {
+        const row = el('div', { className: 'meta-row' });
+        row.appendChild(el('dt', { text: label }));
+        row.appendChild(el('dd', { text: value }));
+        meta.appendChild(row);
+      };
+      addRow('展櫃位置', exhibit.galleryLocation);
+      addRow('文物尺寸', exhibit.dimensions);
+      addRow('材質工藝', exhibit.materialLabel);
+      card.appendChild(meta);
+
+      card.appendChild(
+        el('a', {
+          className: 'btn btn-primary btn-block',
+          text: `模擬 NFC 銘牌（進入 ${exhibit.id}）`,
+          attrs: {
+            href: `./museum.html?exhibit=${encodeURIComponent(exhibit.id)}`,
+            'data-testid': `simulate-nfc-${exhibit.id}`
+          }
+        })
+      );
+
+      const qrBox = el('div', { className: 'qr-panel' });
+      qrBox.appendChild(el('div', { className: 'qr-label', text: '手機掃描進入文物 3D 熱點與桌面 AR' }));
+      const qrFrame = el('div', { className: 'qr-frame' });
+      qrFrame.appendChild(createQrSvgElement(exhibitUrl));
+      qrBox.appendChild(qrFrame);
+
+      const urlRow = el('div', { className: 'url-row' });
+      urlRow.appendChild(
+        el('code', {
+          className: 'url-text',
+          text: exhibitUrl,
+          attrs: { 'data-testid': `exhibit-url-${exhibit.id}` }
+        })
+      );
+      const copyBtn = el('button', {
+        className: 'btn btn-secondary btn-sm',
+        text: '複製網址',
+        attrs: { type: 'button' }
+      });
+      copyBtn.addEventListener('click', async () => {
+        const copied = await copyText(exhibitUrl);
+        copyBtn.textContent = copied ? '已複製' : '請手動複製';
+        setTimeout(() => {
+          copyBtn.textContent = '複製網址';
+        }, 1800);
+      });
+      urlRow.appendChild(copyBtn);
+      qrBox.appendChild(urlRow);
+
+      card.appendChild(qrBox);
+      museumGrid.appendChild(card);
+    }
   }
 
   const openModalBtn = document.getElementById('open-marker-modal');
