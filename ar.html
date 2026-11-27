@@ -3,17 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>AR 巡檢視圖｜RainFlow AR MVP</title>
+  <title>Three.js 電冰箱 AR 巡檢視圖｜RainFlow AR MVP</title>
   <link rel="stylesheet" href="./css/app.css">
-  <!-- 固定版本：A-Frame 1.6.0 + AR.js 3.4.7（僅於 AR 頁載入） -->
-  <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.7/aframe/build/aframe-ar.js"></script>
+  <!-- 純 Three.js + AR.js 3.4.7 模組映射（無 A-Frame） -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.min.js",
+        "threex": "https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.7/three.js/build/ar-threex.mjs"
+      }
+    }
+  </script>
 </head>
 <body>
-  <!-- 動態掛載 <a-scene> 的容器 -->
   <div id="ar-scene-container"></div>
 
-  <!-- 真實 AR 運作中顯示之 HUD 覆蓋層（中間保留完整相機視野） -->
   <div id="ar-hud-overlay" class="ar-hud-overlay" hidden>
     <div class="ar-hud-top">
       <div id="line-browser-banner" class="ar-line-banner" hidden>
@@ -21,30 +25,33 @@
       </div>
       <div class="ar-hud-title-row">
         <div>
-          <span id="hud-device-id" class="device-id-chip">AC000</span>
-          <span id="hud-device-name" class="ar-hud-title">設備名稱</span>
+          <span id="hud-device-id" class="device-id-chip">RF000</span>
+          <span id="hud-device-name" class="ar-hud-title">電冰箱名稱</span>
         </div>
-        <span class="demo-pill">Demo</span>
+        <span class="demo-pill">Three.js AR</span>
       </div>
       <p id="hud-device-status" class="ar-hud-sub">-</p>
       <p id="hud-ar-legend" class="ar-hud-sub">-</p>
       <div id="ar-tracking-status" class="ar-tracking-pill tracking-waiting">
-        請將相機對準 Hiro 圖卡
+        請將相機對準 RF-01 圖卡
       </div>
       <p class="ar-hud-disclaimer">
-        上方文字為網頁 HUD（設備身份由網址 tag 決定）；畫面中 3D 方塊為 Hiro 圖卡真實追蹤物件。
+        上方文字為網頁 HUD（設備身份由網址 tag 決定）；3D 雙門電冰箱會隨 RF-01 圖卡真實追蹤移動。
       </p>
     </div>
 
     <div class="ar-hud-bottom">
-      <div class="button-row" style="margin-top: 0;">
+      <div class="ar-control-grid">
+        <button type="button" id="btn-ar-toggle-doors" class="btn btn-secondary btn-sm">開關冰箱門（開啟）</button>
+        <button type="button" id="btn-ar-toggle-pose" class="btn btn-secondary btn-sm">視角：桌面平放</button>
+      </div>
+      <div class="button-row" style="margin-top: 8px;">
         <a id="btn-ar-back-device" href="./index.html" class="btn btn-primary" style="flex: 1;">返回設備頁（停止相機）</a>
-        <button type="button" id="btn-ar-show-hiro" class="btn btn-secondary">查看圖卡</button>
+        <button type="button" id="btn-ar-show-marker" class="btn btn-secondary">查看圖卡</button>
       </div>
     </div>
   </div>
 
-  <!-- 無效 tag 錯誤畫面 -->
   <main class="page-shell" id="ar-invalid-panel" hidden>
     <section class="card">
       <div class="brand-row" style="margin-bottom: 10px;">
@@ -60,7 +67,6 @@
     </section>
   </main>
 
-  <!-- 非 AR 備援頁面（相機拒權、無相機、非安全來源或 WebGL 不可用時顯示） -->
   <main class="page-shell" id="ar-fallback-panel" hidden>
     <section class="card">
       <div class="brand-row" style="margin-bottom: 10px;">
@@ -68,10 +74,19 @@
         <span class="demo-pill">非 AR 備援模式</span>
       </div>
       <p class="hint-muted" style="margin-top: 0;">
-        本畫面為無法開啟真實相機時的資訊備援頁，不會顯示假 AR 動畫。您仍可返回設備頁完成報修建單。
+        目前未啟動實體相機，因此不會顯示假 AR 追蹤。下方提供純 Three.js 3D 電冰箱互動模型預覽供檢視結構，您亦可返回設備頁完成報修建單。
       </p>
       <div id="fallback-reason" class="feedback-box feedback-error">
         無法存取相機。
+      </div>
+
+      <div class="fallback-3d-box">
+        <div class="fallback-3d-header">3D 雙門電冰箱模型預覽（純 Three.js・非相機 AR）</div>
+        <div id="fallback-3d-canvas-wrap" class="fallback-3d-canvas-wrap"></div>
+        <div class="button-row" style="justify-content: center;">
+          <button type="button" id="btn-fallback-toggle-doors" class="btn btn-primary btn-sm">開門檢視內部</button>
+          <button type="button" id="btn-fallback-toggle-rotate" class="btn btn-secondary btn-sm">暫停旋轉</button>
+        </div>
       </div>
 
       <dl class="meta-list" style="margin-top: 14px;">
@@ -96,7 +111,7 @@
           <dd id="fallback-device-reminder">-</dd>
         </div>
         <div class="meta-row">
-          <dt>對應 AR 狀態色塊</dt>
+          <dt>對應 3D 模型特徵</dt>
           <dd id="fallback-ar-color">-</dd>
         </div>
       </dl>
@@ -104,18 +119,17 @@
       <div class="button-row">
         <button type="button" id="btn-fallback-retry" class="btn btn-primary">重試啟動 AR</button>
         <a id="btn-fallback-back-device" href="./index.html" class="btn btn-secondary">返回設備頁建單</a>
-        <a href="./assets/hiro.png" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">查看 Hiro 圖卡</a>
+        <a href="./assets/rf01-marker.png" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">查看 RF-01 圖卡</a>
       </div>
     </section>
   </main>
 
-  <!-- AR 頁查看圖卡彈窗 -->
-  <dialog id="ar-hiro-dialog" class="hiro-dialog" aria-labelledby="ar-hiro-dialog-title">
+  <dialog id="ar-marker-dialog" class="hiro-dialog" aria-labelledby="ar-marker-dialog-title">
     <div class="brand-row">
-      <h2 id="ar-hiro-dialog-title" class="section-title" style="margin: 0;">Hiro AR 測試圖卡</h2>
-      <button type="button" id="btn-close-ar-hiro" class="btn btn-secondary btn-sm">關閉</button>
+      <h2 id="ar-marker-dialog-title" class="section-title" style="margin: 0;">RF-01 自訂 AR 測試圖卡</h2>
+      <button type="button" id="btn-close-ar-marker" class="btn btn-secondary btn-sm">關閉</button>
     </div>
-    <img src="./assets/hiro.png" alt="Hiro AR 圖卡" class="hiro-dialog-img">
+    <img src="./assets/rf01-marker.png" alt="RF-01 AR 圖卡" class="hiro-dialog-img">
     <p class="hint-muted" style="text-align: center;">
       若使用同一支手機，請改由電腦螢幕顯示此圖卡或列印後再對準測試。
     </p>
@@ -124,4 +138,3 @@
   <script type="module" src="./js/ar.js"></script>
 </body>
 </html>
-

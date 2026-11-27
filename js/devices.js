@@ -1,39 +1,39 @@
 /**
- * 設備白名單資料與 URL 工具模組（Device Registry）
+ * 設備白名單資料與 URL 工具模組（Device Registry - 商用電冰箱示範版）
  * 說明：本版使用靜態示範資料，未來可替換為後端 API 查詢。
  */
 
 export const DEVICES = Object.freeze({
-  AC001: Object.freeze({
-    id: 'AC001',
-    name: '一樓冷氣機',
-    location: '一樓展示區',
+  RF001: Object.freeze({
+    id: 'RF001',
+    name: '一樓商用雙門冷藏櫃',
+    location: '一樓門市生鮮區',
     status: 'normal',
     statusLabel: '正常',
-    lastMaintainedAt: '2026-10-01',
+    temperature: '冷藏 3°C ／ 冷凍 -18°C',
+    lastMaintainedAt: '2026-10-15',
     arColor: '#16a34a',
-    arColorLabel: '綠色 3D 方塊',
-    reminder: '設備狀態正常'
+    interiorGlow: '#38bdf8',
+    bodyColor: '#e2e8f0',
+    arColorLabel: '3D 雙門電冰箱（綠燈／冰藍冷光）',
+    reminder: '庫溫穩定，門封條與壓縮機運轉正常'
   }),
-  AC002: Object.freeze({
-    id: 'AC002',
-    name: '二樓冷氣機',
-    location: '二樓辦公區',
+  RF002: Object.freeze({
+    id: 'RF002',
+    name: '二樓廚房雙門冷凍櫃',
+    location: '二樓備料廚房區',
     status: 'maintenance_due',
-    statusLabel: '待保養',
+    statusLabel: '待保養（溫度偏高）',
+    temperature: '冷藏 9°C ／ 冷凍 -10°C',
     lastMaintainedAt: '2026-08-01',
     arColor: '#ea580c',
-    arColorLabel: '橘色 3D 方塊',
-    reminder: '請安排例行保養'
+    interiorGlow: '#fb923c',
+    bodyColor: '#cbd5e1',
+    arColorLabel: '3D 雙門電冰箱（橘燈警示／待除霜保養）',
+    reminder: '冷凍室溫度偏高且門封微滲水，請安排除霜與壓縮機檢查'
   })
 });
 
-/**
- * 依設備標籤 ID 查詢白名單設備。
- * 若 tag 缺失、非字串或不在白名單內，一律回傳 null，絕不回傳預設設備。
- * @param {string | null | undefined} tag
- * @returns {object | null}
- */
 export function getDeviceById(tag) {
   if (typeof tag !== 'string') {
     return null;
@@ -45,50 +45,23 @@ export function getDeviceById(tag) {
   return DEVICES[normalized];
 }
 
-/**
- * 取得所有示範設備清單。
- * @returns {Array<object>}
- */
 export function listDevices() {
-  return [DEVICES.AC001, DEVICES.AC002];
+  return [DEVICES.RF001, DEVICES.RF002];
 }
 
-/**
- * 從 URL 查詢字串擷取 tag 參數。
- * @param {string} [search]
- * @returns {string | null}
- */
 export function getTagFromSearch(search = window.location.search) {
   const params = new URLSearchParams(search);
   return params.get('tag');
 }
 
-/**
- * 產生相容子路徑部署之設備資訊頁完整 URL。
- * @param {string} deviceId
- * @param {string} [baseHref]
- * @returns {string}
- */
 export function buildDeviceUrl(deviceId, baseHref = window.location.href) {
   return new URL(`./device.html?tag=${encodeURIComponent(deviceId)}`, baseHref).href;
 }
 
-/**
- * 產生相容子路徑部署之 AR 頁面完整 URL。
- * @param {string} deviceId
- * @param {string} [baseHref]
- * @returns {string}
- */
 export function buildArUrl(deviceId, baseHref = window.location.href) {
   return new URL(`./ar.html?tag=${encodeURIComponent(deviceId)}`, baseHref).href;
 }
 
-/**
- * 產生首頁完整 URL。
- * @param {string} [baseHref]
- * @returns {string}
- */
 export function buildHomeUrl(baseHref = window.location.href) {
   return new URL('./index.html', baseHref).href;
 }
-

@@ -1,9 +1,8 @@
 /**
- * 首頁（NFC 模擬 / QR Code / 圖卡預覽）與設備頁（設備資訊 / 工單草稿確認 / 工單列表 / 語音輸入）邏輯
+ * 首頁（NFC 模擬 / QR Code / RF-01 圖卡預覽）與設備頁（電冰箱資訊 / 工單草稿確認 / 工單列表 / 語音輸入）邏輯
  */
 
 import {
-  buildArUrl,
   buildDeviceUrl,
   buildHomeUrl,
   getDeviceById,
@@ -22,9 +21,6 @@ import {
   saveWorkOrder
 } from './work-orders.js';
 
-/**
- * 安全建立文字或帶屬性之 DOM 元素，全面使用 textContent 防範 XSS。
- */
 function el(tag, options = {}) {
   const node = document.createElement(tag);
   if (options.className) {
@@ -41,9 +37,6 @@ function el(tag, options = {}) {
   return node;
 }
 
-/**
- * 格式化 ISO 時間為易讀之台灣本地時間字串。
- */
 function formatDateTime(isoString) {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) {
@@ -60,21 +53,14 @@ function formatDateTime(isoString) {
   });
 }
 
-/**
- * 建立設備狀態徽章（色彩 + 文字雙重提示）。
- */
 function createStatusBadge(device) {
   const isNormal = device.status === 'normal';
-  const badge = el('span', {
+  return el('span', {
     className: `status-badge ${isNormal ? 'status-normal' : 'status-warning'}`,
     text: `${isNormal ? '●' : '▲'} ${device.statusLabel}`
   });
-  return badge;
 }
 
-/**
- * 複製文字到剪貼簿，具備 fallback。
- */
 async function copyText(text) {
   if (navigator.clipboard && window.isSecureContext) {
     try {
@@ -100,9 +86,6 @@ async function copyText(text) {
   }
 }
 
-/**
- * 產生真實 QR Code SVG 節點。
- */
 function createQrSvgElement(targetUrl) {
   if (typeof window.qrcode !== 'function') {
     return el('p', {
@@ -114,7 +97,6 @@ function createQrSvgElement(targetUrl) {
   qr.addData(targetUrl);
   qr.make();
 
-  // createSvgTag(cellSize, margin) 會回傳只含 <svg> 與 <rect>/<path> 之靜態幾何向量字串
   const svgMarkup = qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
   const parser = new DOMParser();
   const doc = parser.parseFromString(svgMarkup, 'image/svg+xml');
@@ -125,9 +107,6 @@ function createQrSvgElement(targetUrl) {
   return document.importNode(svg, true);
 }
 
-/* ===========================
- * 首頁初始化（index.html）
- * =========================== */
 function initIndexPage() {
   const grid = document.getElementById('device-grid');
   if (!grid) {
@@ -160,12 +139,12 @@ function initIndexPage() {
       meta.appendChild(row);
     };
     addMetaRow('所在位置', device.location);
+    addMetaRow('庫溫狀態', `${device.temperature}（Demo）`);
     addMetaRow('上次保養', `${device.lastMaintainedAt}（Demo）`);
     addMetaRow('示範提醒', device.reminder);
-    addMetaRow('AR 呈現', device.arColorLabel);
+    addMetaRow('AR 模型', device.arColorLabel);
     card.appendChild(meta);
 
-    // 模擬 NFC 感應主按鈕（實際導向設備專屬 URL）
     const nfcBtn = el('a', {
       className: 'btn btn-primary btn-block',
       text: `模擬 NFC 感應（進入 ${device.id}）`,
@@ -176,7 +155,6 @@ function initIndexPage() {
     });
     card.appendChild(nfcBtn);
 
-    // QR Code 與完整網址
     const qrBox = el('div', { className: 'qr-panel' });
     qrBox.appendChild(el('div', { className: 'qr-label', text: '手機掃描開啟設備頁（真實 QR Code）' }));
     const qrFrame = el('div', { className: 'qr-frame' });
@@ -209,36 +187,32 @@ function initIndexPage() {
     grid.appendChild(card);
   }
 
-  // Hiro 圖卡全螢幕檢視對話框
-  const openModalBtn = document.getElementById('open-hiro-modal');
-  const closeModalBtn = document.getElementById('close-hiro-modal');
-  const hiroModal = document.getElementById('hiro-modal');
-  if (openModalBtn && closeModalBtn && hiroModal) {
+  const openModalBtn = document.getElementById('open-marker-modal');
+  const closeModalBtn = document.getElementById('close-marker-modal');
+  const markerModal = document.getElementById('marker-modal');
+  if (openModalBtn && closeModalBtn && markerModal) {
     openModalBtn.addEventListener('click', () => {
-      if (typeof hiroModal.showModal === 'function') {
-        hiroModal.showModal();
+      if (typeof markerModal.showModal === 'function') {
+        markerModal.showModal();
       } else {
-        hiroModal.setAttribute('open', '');
+        markerModal.setAttribute('open', '');
       }
     });
     closeModalBtn.addEventListener('click', () => {
-      if (typeof hiroModal.close === 'function') {
-        hiroModal.close();
+      if (typeof markerModal.close === 'function') {
+        markerModal.close();
       } else {
-        hiroModal.removeAttribute('open');
+        markerModal.removeAttribute('open');
       }
     });
-    hiroModal.addEventListener('click', (event) => {
-      if (event.target === hiroModal && typeof hiroModal.close === 'function') {
-        hiroModal.close();
+    markerModal.addEventListener('click', (event) => {
+      if (event.target === markerModal && typeof markerModal.close === 'function') {
+        markerModal.close();
       }
     });
   }
 }
 
-/* ===========================
- * 設備頁初始化（device.html）
- * =========================== */
 function initDevicePage() {
   const invalidSection = document.getElementById('invalid-device-section');
   const validContainer = document.getElementById('valid-device-container');
@@ -266,10 +240,10 @@ function initDevicePage() {
 
   document.title = `${device.id} ${device.name}｜RainFlow AR MVP`;
 
-  // 填入設備基本資料
   document.getElementById('device-id-badge').textContent = device.id;
   document.getElementById('device-name').textContent = device.name;
   document.getElementById('device-location').textContent = device.location;
+  document.getElementById('device-temperature').textContent = `${device.temperature}（Demo 示範數值）`;
   document.getElementById('device-last-maintained').textContent = `${device.lastMaintainedAt}（Demo 示範日期）`;
   document.getElementById('device-reminder').textContent = device.reminder;
   document.getElementById('device-ar-preview').textContent = device.arColorLabel;
@@ -277,7 +251,6 @@ function initDevicePage() {
   const statusHost = document.getElementById('device-status-host');
   statusHost.replaceChildren(createStatusBadge(device));
 
-  // 設定主要動作按鈕
   const arLink = document.getElementById('btn-start-ar');
   arLink.setAttribute('href', `./ar.html?tag=${encodeURIComponent(device.id)}`);
 
@@ -294,7 +267,6 @@ function initDevicePage() {
     document.getElementById('orders-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  // 分享／複製設備連結（P1 輕量輔助，無須登入）
   const shareBtn = document.getElementById('btn-share-device');
   const shareHint = document.getElementById('share-status-hint');
   if (shareBtn) {
@@ -304,7 +276,7 @@ function initDevicePage() {
         try {
           await navigator.share({
             title: `${device.id} ${device.name}｜RainFlow AR`,
-            text: `查看設備 ${device.id}（${device.name}）巡檢與 AR 狀態`,
+            text: `查看電冰箱 ${device.id}（${device.name}）巡檢與 Three.js AR 狀態`,
             url: deviceUrl
           });
           return;
@@ -323,7 +295,6 @@ function initDevicePage() {
     });
   }
 
-  // 報修表單與草稿確認區元素
   const descriptionInput = document.getElementById('report-description');
   const charCountEl = document.getElementById('description-char-count');
   const fillDemoBtn = document.getElementById('btn-fill-demo');
@@ -365,13 +336,11 @@ function initDevicePage() {
   fillDemoBtn.addEventListener('click', () => {
     descriptionInput.value = DEMO_REPORT_TEXT;
     updateCharCount();
-    showFeedback(reportFeedback, 'info', '已填入示範異常描述，您可修改文字或點選「產生工單草稿」。');
+    showFeedback(reportFeedback, 'info', '已填入示範電冰箱異常描述，您可修改文字或點選「產生工單草稿」。');
   });
 
-  // 初始化 F06 P1 繁體中文語音輸入
   initVoiceInput(descriptionInput, updateCharCount, reportFeedback);
 
-  // 初始化優先度選單
   draftPrioritySelect.replaceChildren();
   for (const opt of PRIORITY_OPTIONS) {
     const optionEl = el('option', {
@@ -381,7 +350,6 @@ function initDevicePage() {
     draftPrioritySelect.appendChild(optionEl);
   }
 
-  // 渲染草稿分類核取方塊
   const renderDraftCategories = (selectedList) => {
     draftCategoriesHost.replaceChildren();
     for (const cat of CATEGORY_OPTIONS) {
@@ -400,10 +368,8 @@ function initDevicePage() {
     }
   };
 
-  // 防止快速連點重複儲存（成功建立後保持鎖定，直到重新產生新草稿）
   let isSubmitting = false;
 
-  // 產生工單草稿（尚未儲存至 localStorage）
   generateDraftBtn.addEventListener('click', () => {
     showFeedback(draftFeedback, 'info', '');
     const parsed = parseReport(descriptionInput.value, device.id);
@@ -461,7 +427,6 @@ function initDevicePage() {
       return;
     }
 
-    // 建立成功：維持鎖定並關閉草稿、清空原輸入框、顯示工單編號並重繪列表
     draftCard.hidden = true;
     showFeedback(draftFeedback, 'info', '');
     descriptionInput.value = '';
@@ -474,7 +439,6 @@ function initDevicePage() {
     renderWorkOrdersList();
   });
 
-  // 渲染本機工單列表（預設篩選當前設備，最新優先）
   function renderWorkOrdersList() {
     const res = listWorkOrders(device.id);
     ordersListHost.replaceChildren();
@@ -529,7 +493,6 @@ function initDevicePage() {
     }
   }
 
-  // 兩段式清除本機示範工單確認
   clearOrdersTrigger.addEventListener('click', () => {
     clearConfirmPanel.hidden = false;
   });
@@ -552,9 +515,6 @@ function initDevicePage() {
   renderWorkOrdersList();
 }
 
-/**
- * P1 語音輸入（Web Speech API zh-TW）。不支援時停用按鈕並保留文字輸入流程。
- */
 function initVoiceInput(textarea, onTextChange, feedbackTarget) {
   const voiceBtn = document.getElementById('btn-voice-input');
   const voiceHint = document.getElementById('voice-support-hint');
@@ -599,7 +559,7 @@ function initVoiceInput(textarea, onTextChange, feedbackTarget) {
         voiceBtn.textContent = '辨識中…（點擊停止）';
         feedbackTarget.hidden = false;
         feedbackTarget.className = 'feedback-box feedback-info';
-        feedbackTarget.textContent = '請對著麥克風說出設備異常描述…';
+        feedbackTarget.textContent = '請對著麥克風說出電冰箱異常描述…';
       };
 
       recognition.onresult = (event) => {
@@ -636,9 +596,7 @@ function initVoiceInput(textarea, onTextChange, feedbackTarget) {
   });
 }
 
-// 依目前頁面 DOM 自動執行對應初始化
 document.addEventListener('DOMContentLoaded', () => {
   initIndexPage();
   initDevicePage();
 });
-

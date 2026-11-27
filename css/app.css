@@ -724,3 +724,49 @@ body.ar-non-camera-mode {
   font-weight: 600;
 }
 
+.ar-three-canvas {
+  position: fixed !important;
+  inset: 0;
+  pointer-events: auto;
+}
+
+.ar-control-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fallback-3d-box {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+  color: #ffffff;
+}
+
+.fallback-3d-header {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.fallback-3d-canvas-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 280px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.fallback-3d-canvas {
+  display: block;
+  max-width: 100%;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+

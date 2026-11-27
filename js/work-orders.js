@@ -6,13 +6,14 @@
 import { getDeviceById } from './devices.js';
 
 export const STORAGE_KEY = 'rainflow.ar-mvp.workorders.v1';
-export const DEMO_REPORT_TEXT = '冷氣不冷，而且有異音，請安排檢查。';
+export const DEMO_REPORT_TEXT = '電冰箱冷藏室不夠冷，壓縮機有異音且門邊漏水，請安排檢查。';
 export const MAX_DESCRIPTION_LENGTH = 500;
 
 export const CATEGORY_OPTIONS = Object.freeze([
-  '冷房異常',
-  '異音',
-  '漏水',
+  '冷度異常',
+  '異音／震動',
+  '漏水／結霜異常',
+  '門封不密／燈不亮',
   '無法啟動',
   '其他／待確認'
 ]);
@@ -25,20 +26,24 @@ export const PRIORITY_OPTIONS = Object.freeze([
 
 const CATEGORY_RULES = [
   {
-    category: '冷房異常',
-    pattern: /不冷|冷房不足|不夠冷|沒冷氣|吹熱風|溫度降不下/
+    category: '冷度異常',
+    pattern: /不冷|不夠冷|退冰|溫度偏高|溫度降不下|冷度不足|回溫|過熱/
   },
   {
-    category: '異音',
-    pattern: /異音|噪音|怪聲|吵|雜音|震動聲/
+    category: '異音／震動',
+    pattern: /異音|噪音|怪聲|吵|雜音|震動|轟轟/
   },
   {
-    category: '漏水',
-    pattern: /漏水|滴水|滲水|積水|結露/
+    category: '漏水／結霜異常',
+    pattern: /漏水|滴水|滲水|積水|結霜|結冰|除霜/
+  },
+  {
+    category: '門封不密／燈不亮',
+    pattern: /門封|膠條|關不緊|門開|燈不亮|照明/
   },
   {
     category: '無法啟動',
-    pattern: /不啟動|無法開機|打不開|不能開|跳電|斷電|無法運轉|沒反應/
+    pattern: /不啟動|無法開機|打不開|不能開|跳電|斷電|無法運轉|沒過電|沒反應/
   }
 ];
 
@@ -48,21 +53,10 @@ const PRIORITY_LABEL_MAP = Object.freeze({
   high: '緊急'
 });
 
-/**
- * 取得優先度顯示文字。
- * @param {string} value
- * @returns {string}
- */
 export function getPriorityLabel(value) {
   return Object.hasOwn(PRIORITY_LABEL_MAP, value) ? PRIORITY_LABEL_MAP[value] : '一般';
 }
 
-/**
- * 規則式解析異常描述，產生未儲存之工單草稿物件（純函式，不寫入儲存）。
- * @param {string} text
- * @param {string} deviceId
- * @returns {{ ok: boolean, data?: object, error?: string }}
- */
 export function parseReport(text, deviceId) {
   if (!getDeviceById(deviceId)) {
     return { ok: false, error: '無效的設備 ID，無法產生工單草稿。' };
@@ -97,11 +91,6 @@ export function parseReport(text, deviceId) {
   };
 }
 
-/**
- * 驗證準備建立之工單欄位。
- * @param {{ deviceId: string, categories: string[], description: string, priority: string }} input
- * @returns {{ ok: boolean, data?: object, error?: string }}
- */
 export function validateWorkOrderInput(input) {
   const deviceId = typeof input?.deviceId === 'string' ? input.deviceId.trim() : '';
   if (!getDeviceById(deviceId)) {
@@ -141,11 +130,6 @@ export function validateWorkOrderInput(input) {
   };
 }
 
-/**
- * 產生唯一工單編號，例如 WO-20261128-8F3A。
- * @param {Date} [now]
- * @returns {string}
- */
 function createWorkOrderId(now = new Date()) {
   const yyyy = now.getFullYear();
   const mm = String(now.getMonth() + 1).padStart(2, '0');
@@ -155,11 +139,6 @@ function createWorkOrderId(now = new Date()) {
   return `WO-${yyyy}${mm}${dd}-${timeSuffix}${randomSuffix}`;
 }
 
-/**
- * 讀取並安全解析本機工單陣列。
- * @param {Storage} storage
- * @returns {{ ok: boolean, data: Array<object>, error?: string }}
- */
 function readAllWorkOrders(storage) {
   try {
     const raw = storage.getItem(STORAGE_KEY);
@@ -180,12 +159,6 @@ function readAllWorkOrders(storage) {
   }
 }
 
-/**
- * 將確認後的工單儲存至 localStorage（最新優先）。
- * @param {object} draft
- * @param {Storage} [storage]
- * @returns {{ ok: boolean, data?: object, error?: string }}
- */
 export function saveWorkOrder(draft, storage = window.localStorage) {
   const validated = validateWorkOrderInput(draft);
   if (!validated.ok) {
@@ -220,12 +193,6 @@ export function saveWorkOrder(draft, storage = window.localStorage) {
   }
 }
 
-/**
- * 查詢本機工單列表，支援依 deviceId 篩選，並依 createdAt 由新到舊排序。
- * @param {string | null} [deviceId]
- * @param {Storage} [storage]
- * @returns {{ ok: boolean, data: Array<object>, error?: string }}
- */
 export function listWorkOrders(deviceId = null, storage = window.localStorage) {
   const result = readAllWorkOrders(storage);
   if (!result.ok) {
@@ -245,11 +212,6 @@ export function listWorkOrders(deviceId = null, storage = window.localStorage) {
   return { ok: true, data: filtered };
 }
 
-/**
- * 僅移除本專案專用之 localStorage key，不影響同網域其他資料。
- * @param {Storage} [storage]
- * @returns {{ ok: boolean, error?: string }}
- */
 export function clearWorkOrders(storage = window.localStorage) {
   try {
     storage.removeItem(STORAGE_KEY);
@@ -261,4 +223,3 @@ export function clearWorkOrders(storage = window.localStorage) {
     };
   }
 }
-

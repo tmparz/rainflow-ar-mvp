@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>設備巡檢與報修｜RainFlow AR MVP</title>
+  <title>電冰箱巡檢與報修｜RainFlow AR MVP</title>
   <link rel="stylesheet" href="./css/app.css">
 </head>
 <body>
@@ -18,7 +18,7 @@
         找不到對應的設備資料。
       </div>
       <p class="hint-muted">
-        為避免誤載其他設備資訊造成誤修，系統不會自動切換至預設設備。請返回首頁重新選擇或掃描正確的設備標籤。
+        為避免誤載其他設備資訊造成誤修，系統不會自動切換至預設設備。請返回首頁重新選擇（RF001 或 RF002）。
       </p>
       <div class="button-row">
         <a href="./index.html" class="btn btn-primary">返回首頁</a>
@@ -30,8 +30,8 @@
       <header class="app-header">
         <div class="brand-row">
           <div>
-            <span id="device-id-badge" class="device-id-chip">AC000</span>
-            <h1 id="device-name" class="brand-title">設備名稱</h1>
+            <span id="device-id-badge" class="device-id-chip">RF000</span>
+            <h1 id="device-name" class="brand-title">電冰箱名稱</h1>
           </div>
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <span class="demo-pill">Demo 示範設備</span>
@@ -45,6 +45,10 @@
             <dd id="device-location">-</dd>
           </div>
           <div class="meta-row">
+            <dt>目前庫溫</dt>
+            <dd id="device-temperature">-</dd>
+          </div>
+          <div class="meta-row">
             <dt>上次保養</dt>
             <dd id="device-last-maintained">-</dd>
           </div>
@@ -53,13 +57,13 @@
             <dd id="device-reminder">-</dd>
           </div>
           <div class="meta-row">
-            <dt>AR 狀態方塊</dt>
+            <dt>AR 3D 模型</dt>
             <dd id="device-ar-preview">-</dd>
           </div>
         </dl>
 
         <div class="action-grid">
-          <a id="btn-start-ar" href="./ar.html" class="btn btn-primary">啟動 AR 辨識（真實相機）</a>
+          <a id="btn-start-ar" href="./ar.html" class="btn btn-primary">啟動 Three.js 電冰箱 AR</a>
           <button type="button" id="btn-scroll-report" class="btn btn-secondary">建立報修工單</button>
           <button type="button" id="btn-scroll-orders" class="btn btn-secondary">查看本機工單</button>
           <a id="btn-back-home" href="./index.html" class="btn btn-secondary">返回首頁</a>
@@ -74,7 +78,7 @@
       <!-- F04 / F06 異常報修與規則式草稿 -->
       <section id="report-section" class="card" aria-labelledby="report-section-title">
         <div class="brand-row" style="margin-bottom: 6px;">
-          <h2 id="report-section-title" class="section-title" style="margin: 0;">異常報修與工單草稿</h2>
+          <h2 id="report-section-title" class="section-title" style="margin: 0;">電冰箱異常報修與工單草稿</h2>
           <span class="demo-pill">規則式建單 Demo，尚未串接 AI</span>
         </div>
         <p class="hint-muted" style="margin-top: 0; margin-bottom: 12px;">
@@ -87,10 +91,10 @@
             id="report-description"
             class="textarea-input"
             maxlength="500"
-            placeholder="請描述設備異常狀況，例如：冷氣不冷，而且有異音，請安排檢查。"
+            placeholder="請描述電冰箱異常狀況，例如：電冰箱冷藏室不夠冷，壓縮機有異音且門邊漏水，請安排檢查。"
           ></textarea>
           <div class="field-meta-row">
-            <span>支援規則比對關鍵字：不冷、異音、漏水、不啟動／無法開機</span>
+            <span>支援比對關鍵字：不冷／退冰、異音／震動、漏水／結霜、門封／燈不亮、無法啟動</span>
             <span id="description-char-count">0 / 500 字</span>
           </div>
         </div>
@@ -103,7 +107,6 @@
         <p id="voice-support-hint" class="hint-muted"></p>
         <div id="report-feedback" class="feedback-box" hidden></div>
 
-        <!-- 草稿人工確認區（產生草稿後才出現，按下確認建立才儲存） -->
         <div id="draft-confirm-card" class="draft-card" hidden>
           <div class="draft-header">
             <h3 class="section-title" style="margin: 0;">工單草稿確認（請核對後再建立）</h3>
@@ -167,4 +170,3 @@
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>
-
