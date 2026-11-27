@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RainFlow AR MVP｜智慧設備工作站（NFC 模擬入口）</title>
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="app-header">
+      <div class="brand-row">
+        <h1 class="brand-title">RainFlow AR 智慧設備工作站</h1>
+        <span class="demo-pill">Demo 示範系統</span>
+      </div>
+      <p class="app-subtitle">
+        模擬 NFC 感應入口與 QR Code 掃描測試頁。所有設備資料與工單皆為展示用範例資料。
+      </p>
+      <div class="notice-banner">
+        <strong>NFC 模擬說明：</strong>點擊下方按鈕僅模擬 URL 導向（未發送真實 NFC 訊號）。未來將相同設備 HTTPS 網址寫入實體 NDEF URI 標籤，即可無縫替換為實體感應入口。
+      </div>
+    </header>
+
+    <section aria-label="示範設備入口" id="device-grid" class="card-grid"></section>
+
+    <section class="card" aria-labelledby="hiro-section-title" style="margin-top: 16px;">
+      <h2 id="hiro-section-title" class="section-title">AR 測試圖卡（官方 Hiro Marker）</h2>
+      <p class="hint-muted" style="margin-top: 0; margin-bottom: 12px;">
+        本版使用同一張官方 Hiro 圖卡作為 WebAR 空間錨點（保留原始比例與白邊）；設備身份由網址 <code>?tag=</code> 決定，圖卡本身不辨識設備型號。使用同一支手機測試時，請於另一螢幕顯示或列印此圖卡。
+      </p>
+      <div class="hiro-preview-box">
+        <div class="hiro-frame">
+          <img src="./assets/hiro.png" alt="官方 Hiro AR 標記圖卡">
+        </div>
+        <div class="button-row" style="justify-content: center; margin-top: 0;">
+          <button type="button" id="open-hiro-modal" class="btn btn-primary">全螢幕顯示圖卡</button>
+          <a href="./assets/hiro.png" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">開啟原圖 / 列印</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="hiro-modal" class="hiro-dialog" aria-labelledby="hiro-modal-title">
+    <div class="brand-row">
+      <h2 id="hiro-modal-title" class="section-title" style="margin: 0;">Hiro AR 測試圖卡（請保持白邊完整）</h2>
+      <button type="button" id="close-hiro-modal" class="btn btn-secondary btn-sm">關閉</button>
+    </div>
+    <img src="./assets/hiro.png" alt="Hiro AR 標記全螢幕圖卡" class="hiro-dialog-img">
+    <p class="hint-muted" style="text-align: center;">請將手機相機於 AR 模式對準此圖卡，確保四周白色邊框完整入鏡。</p>
+  </dialog>
+
+  <!-- 固定版本輕量 QR 產生函式庫（首頁不載入 AR/3D 資源） -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>設備巡檢與報修｜RainFlow AR MVP</title>
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <main class="page-shell">
+    <!-- 無效或缺少 tag 錯誤頁 -->
+    <section id="invalid-device-section" class="card" hidden>
+      <div class="brand-row" style="margin-bottom: 10px;">
+        <h1 class="brand-title">無效的設備標籤</h1>
+        <span class="demo-pill">Demo 示範系統</span>
+      </div>
+      <div class="feedback-box feedback-error" id="invalid-tag-detail">
+        找不到對應的設備資料。
+      </div>
+      <p class="hint-muted">
+        為避免誤載其他設備資訊造成誤修，系統不會自動切換至預設設備。請返回首頁重新選擇或掃描正確的設備標籤。
+      </p>
+      <div class="button-row">
+        <a href="./index.html" class="btn btn-primary">返回首頁</a>
+      </div>
+    </section>
+
+    <!-- 有效設備主工作區 -->
+    <div id="valid-device-container" hidden>
+      <header class="app-header">
+        <div class="brand-row">
+          <div>
+            <span id="device-id-badge" class="device-id-chip">AC000</span>
+            <h1 id="device-name" class="brand-title">設備名稱</h1>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span class="demo-pill">Demo 示範設備</span>
+            <span id="device-status-host"></span>
+          </div>
+        </div>
+
+        <dl class="meta-list" style="margin-top: 12px;">
+          <div class="meta-row">
+            <dt>所在位置</dt>
+            <dd id="device-location">-</dd>
+          </div>
+          <div class="meta-row">
+            <dt>上次保養</dt>
+            <dd id="device-last-maintained">-</dd>
+          </div>
+          <div class="meta-row">
+            <dt>示範提醒</dt>
+            <dd id="device-reminder">-</dd>
+          </div>
+          <div class="meta-row">
+            <dt>AR 狀態方塊</dt>
+            <dd id="device-ar-preview">-</dd>
+          </div>
+        </dl>
+
+        <div class="action-grid">
+          <a id="btn-start-ar" href="./ar.html" class="btn btn-primary">啟動 AR 辨識（真實相機）</a>
+          <button type="button" id="btn-scroll-report" class="btn btn-secondary">建立報修工單</button>
+          <button type="button" id="btn-scroll-orders" class="btn btn-secondary">查看本機工單</button>
+          <a id="btn-back-home" href="./index.html" class="btn btn-secondary">返回首頁</a>
+        </div>
+
+        <div class="button-row" style="margin-top: 10px;">
+          <button type="button" id="btn-share-device" class="btn btn-secondary btn-sm">分享 / 複製設備連結</button>
+        </div>
+        <p id="share-status-hint" class="hint-muted"></p>
+      </header>
+
+      <!-- F04 / F06 異常報修與規則式草稿 -->
+      <section id="report-section" class="card" aria-labelledby="report-section-title">
+        <div class="brand-row" style="margin-bottom: 6px;">
+          <h2 id="report-section-title" class="section-title" style="margin: 0;">異常報修與工單草稿</h2>
+          <span class="demo-pill">規則式建單 Demo，尚未串接 AI</span>
+        </div>
+        <p class="hint-muted" style="margin-top: 0; margin-bottom: 12px;">
+          工單僅儲存於目前瀏覽器本機（<code>localStorage</code>），不會自動派工或傳送至雲端。
+        </p>
+
+        <div class="field-group">
+          <label for="report-description" class="field-label">異常描述（必填，最多 500 字）</label>
+          <textarea
+            id="report-description"
+            class="textarea-input"
+            maxlength="500"
+            placeholder="請描述設備異常狀況，例如：冷氣不冷，而且有異音，請安排檢查。"
+          ></textarea>
+          <div class="field-meta-row">
+            <span>支援規則比對關鍵字：不冷、異音、漏水、不啟動／無法開機</span>
+            <span id="description-char-count">0 / 500 字</span>
+          </div>
+        </div>
+
+        <div class="button-row">
+          <button type="button" id="btn-fill-demo" class="btn btn-secondary">填入示範文字</button>
+          <button type="button" id="btn-voice-input" class="btn btn-secondary">語音輸入（繁中）</button>
+          <button type="button" id="btn-generate-draft" class="btn btn-primary">產生工單草稿</button>
+        </div>
+        <p id="voice-support-hint" class="hint-muted"></p>
+        <div id="report-feedback" class="feedback-box" hidden></div>
+
+        <!-- 草稿人工確認區（產生草稿後才出現，按下確認建立才儲存） -->
+        <div id="draft-confirm-card" class="draft-card" hidden>
+          <div class="draft-header">
+            <h3 class="section-title" style="margin: 0;">工單草稿確認（請核對後再建立）</h3>
+            <span class="draft-status-pill">狀態：草稿（尚未儲存）</span>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">設備 ID（由當前頁面鎖定）</span>
+            <div id="draft-device-id" class="url-text">-</div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">異常分類（可人工修改，至少勾選一項）</span>
+            <div id="draft-categories-host" class="checkbox-group"></div>
+          </div>
+
+          <div class="field-group">
+            <label for="draft-priority" class="field-label">處理優先度</label>
+            <select id="draft-priority" class="select-input"></select>
+          </div>
+
+          <div class="field-group">
+            <label for="draft-description" class="field-label">報修描述內容（可再編輯）</label>
+            <textarea id="draft-description" class="textarea-input" maxlength="500"></textarea>
+          </div>
+
+          <div id="draft-feedback" class="feedback-box" hidden></div>
+
+          <div class="button-row">
+            <button type="button" id="btn-confirm-submit" class="btn btn-primary">確認建立工單</button>
+            <button type="button" id="btn-cancel-draft" class="btn btn-secondary">取消草稿</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- F05 本機工單列表 -->
+      <section id="orders-section" class="card" aria-labelledby="orders-section-title">
+        <div class="brand-row">
+          <h2 id="orders-section-title" class="section-title" style="margin: 0;">
+            本機已建立工單：<span id="orders-device-label">-</span>
+          </h2>
+          <button type="button" id="btn-clear-orders-trigger" class="btn btn-secondary btn-sm">
+            清除本機示範工單
+          </button>
+        </div>
+
+        <div id="clear-confirm-panel" class="confirm-box" hidden>
+          <strong>確認清除？</strong>這將移除此瀏覽器內本專案儲存的所有本機示範工單（不會影響其他網站資料）。
+          <div class="button-row">
+            <button type="button" id="btn-clear-orders-confirm" class="btn btn-danger btn-sm">確定清除</button>
+            <button type="button" id="btn-clear-orders-cancel" class="btn btn-secondary btn-sm">取消</button>
+          </div>
+        </div>
+
+        <div id="orders-feedback" class="feedback-box" hidden></div>
+        <div id="orders-list-host" class="orders-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
+
