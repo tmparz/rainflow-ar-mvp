@@ -17,4 +17,4 @@
 | 純 Three.js 雙門電冰箱 3D 模型與開關門動畫 | **通過（本機桌面 Three.js 實測）** | 切換開啟雙門後上／下門角度平滑旋轉至 `1.849` / `1.649` rad。 |
 | 無相機／拒權切換非 AR 備援檢視與 3D 預覽 | **通過（本機桌面）** | 相機失敗後自動切換至非 AR 備援頁，並提供 Three.js 模型預覽與返回建單。 |
 | 手機掃碼 QR Code 與實體鏡頭追蹤 `RF-01` | **待實機驗證** | 需於 Android Chrome / iOS Safari 以實機鏡頭掃碼並對準螢幕或列印圖卡測試。 |
-| GitHub Pages 線上子路徑部署驗證 | **待部署驗證** | 推送後將立即進行線上實測並更新狀態。 |
+| GitHub Pages 線上子路徑部署驗證 | **通過（線上桌面實測）** | 已於 `https://tmparz.github.io/rainflow-ar-mvp/` 實測首頁、`device.html?tag=RF002` 與 `ar.html?tag=RF001`，`rf01-marker.png`、`rf01.patt`、`js/fridge-model.js` 皆回傳 `200 OK`，Three.js 3D 電冰箱正常初始化。 |
