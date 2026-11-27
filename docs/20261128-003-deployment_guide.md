@@ -3,7 +3,10 @@
 - 文件編號：`docs/20261128-003-deployment_guide.md`
 - 建立日期：2026-11-28
 
-## 1. GitHub Pages 靜態部署步驟
+- **已部署線上網址**：`https://tmparz.github.io/rainflow-ar-mvp/`
+- **GitHub Repository**：`https://github.com/tmparz/rainflow-ar-mvp`
+
+## 1. GitHub Pages 靜態部署步驟（已完成驗證）
 
 1. 確認專案根目錄包含 `.nojekyll`（避免 GitHub Pages Jekyll 處理靜態檔案）且所有站內連結使用相對路徑（`./`）。
 2. 將程式碼推送至 GitHub Repository `tmparz/rainflow-ar-mvp` 的 `main` 分支。
@@ -27,3 +30,4 @@ python -m http.server 8000 --bind 127.0.0.1
    - 二樓冷氣機：`https://tmparz.github.io/rainflow-ar-mvp/device.html?tag=AC002`
 4. 寫入並鎖定（選用）後，將標籤貼於對應設備機身，即可由手機直接感應開啟同一套系統，無須更動程式碼。
 5. 若未來規劃整合 LINE Touch 或 LIFF，須於真實實體環境另行評估 LINE 內建瀏覽器對 `getUserMedia` 與 WebGL 的相容性。
+

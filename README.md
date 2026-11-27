@@ -9,7 +9,7 @@
 ## 線上部署與檔案結構
 
 - **GitHub Repository**：`https://github.com/tmparz/rainflow-ar-mvp`
-- **GitHub Pages 線上網址**：部署中（將於啟用驗證後更新）
+- **GitHub Pages 線上網址**：`https://tmparz.github.io/rainflow-ar-mvp/`（已啟用 HTTPS 並完成子路徑實測）
 
 ```text
 .
@@ -94,3 +94,4 @@ python -m http.server 8000 --bind 127.0.0.1
   2. 使用手機 NFC 寫入工具（如 NFC Tools），新增一筆 **URL / URI (NDEF)** 紀錄。
   3. 寫入線上設備專屬 HTTPS 網址（例如 `https://tmparz.github.io/rainflow-ar-mvp/device.html?tag=AC001`）。
   4. 貼於對應設備旁後，手機靠卡感應即可直接開啟同一套系統流程，無須修改核心頁面程式碼。
+
